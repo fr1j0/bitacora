@@ -2,6 +2,50 @@
 
 All notable changes to Bitácora are recorded here. The plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while in beta (`0.x.y`), expect the API to keep settling.
 
+## [v0.8.2] — 2026-07-31 · Lossy-read guard + bold `[CTX]` labels
+
+### Fixed
+
+- **A corrupting read path no longer looks like an empty ticket.** When a comment's
+  `[CTX]` marker lost its square brackets in transit, the body failed the header prefix
+  test and was counted *not-in-format* — indistinguishable from a ticket nobody had ever
+  run `/handoff` on. `/resume`, `/status` and `/digest` reported an empty corpus on fully
+  compliant tickets, silently and with no error. `validate-ctx.sh` now separates the two:
+  a bracket-less `CTX` **over an intact `Status:`/`Next:` skeleton** is a `[CTX]` that
+  lost its brackets in transit, not a free-form comment, and classifies as **`lossy-read`
+  (exit 4)**. Without the skeleton it stays *not-in-format*, so an ordinary comment
+  beginning with "CTX" is unaffected. The read skills stop on it rather than rendering
+  from a corpus they know is mangled; `/digest` aborts wholesale, since the damage is
+  per-read-path rather than per-child.
+
+  The known cause is the community **mcp-atlassian** server (`mcp__jira__*`), which
+  applies a Jira-wiki-markup → markdown pass to the plain-text nodes of an ADF comment.
+  Jira Cloud never stores wiki markup, so literal characters are consumed as operators:
+  `[CTX]` → `CTX`, `a + b` → `a  b`, `snake_case` → `snake\*case`. Damage lands only on
+  **unmarked** text — the same identifier survives intact inside a `code` mark. Writes
+  are unaffected. `tracker-adapter` now names the supported Jira read path (Rovo
+  `getJiraIssue` with `responseContentFormat: adf`) and records that `jira_get_issue`
+  must not source comment bodies. ([#138](https://github.com/fr1j0/bitacora/issues/138),
+  [#140](https://github.com/fr1j0/bitacora/pull/140))
+
+### Changed
+
+- **`[CTX]` section labels are now bolded** — `**Status:**`, `**Decisions:**`,
+  `**Next:**` — so the skeleton a reader skims for stops competing with the prose beside
+  it. The `[CTX]` marker deliberately stays plain: it is already a distinctive token, and
+  leaving it unmarked keeps the header prefix test trivial.
+
+  **Emphasis is a writing convention, not a compliance rule.** `validate-ctx.sh` strips a
+  leading `**`, `__`, `*` or `_` before testing a label, so bolded and unbolded bodies
+  classify identically. No format version bump, no migration: every comment written
+  before this release stays compliant forever, a partial migration is fine, and no
+  comment is ever rewritten just to gain emphasis.
+  ([#139](https://github.com/fr1j0/bitacora/issues/139),
+  [#141](https://github.com/fr1j0/bitacora/pull/141))
+
+The `[CTX]` v1 contract is unchanged — `Header + Status: + Next:` remain the only
+required elements, and both changes are additive.
+
 ## [v0.8.1] — 2026-07-10 · Beta status + tracker-neutral README
 
 ### Changed
