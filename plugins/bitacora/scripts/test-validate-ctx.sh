@@ -31,6 +31,10 @@ check "$FIXTURES/compliant-enriched.txt"              compliant     0
 check "$FIXTURES/compliant-core-only.txt"             compliant     0
 check "$FIXTURES/malformed-artifacts-bare-url.txt"    malformed     1
 check "$FIXTURES/compliant-bold-labels.txt"           compliant     0
+# Block-aware extraction of a visually-structured comment (panel / expand / rule).
+# Locks the shape a reader MUST produce: labels survive as text, bullets stay one
+# per line, and the container nesting is invisible in the extracted body. See #143.
+check "$FIXTURES/compliant-nested.txt"                compliant     0
 
 # startswith, not substring: a comment mentioning [CTX] mid-line is NOT compliant
 mkstdin="$(mktemp)"

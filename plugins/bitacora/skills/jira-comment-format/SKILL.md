@@ -160,6 +160,47 @@ For guaranteed fidelity (no converter in the loop), build the body as ADF direct
 pass `contentFormat: adf`; markdown-with-blank-lines is the lighter default and renders
 correctly.
 
+## Visual structure (optional, render-only)
+
+`[CTX]` comments are read by humans first. Three container treatments differentiate the
+sections without touching the logical format. All are **optional** — a plain comment is
+just as compliant.
+
+| Section | jira (ADF) | github / gitlab (markdown) |
+|---|---|---|
+| `Blockers:` / `Risk:` | `panel`, `panelType: warning` | `> [!WARNING]` blockquote alert |
+| `Done:` over ~6 bullets | `expand` | `<details><summary>` |
+| after the `Status:` block | `rule` | `---` |
+
+GitLab alerts need **GitLab ≥ 17.10**; below that, and on any renderer that doesn't
+support a treatment, emit the plain labelled section — never a half-rendered container.
+
+### The one rule that makes this safe
+
+**`attrs` must never carry meaning.** Every label and every value lives in a **text node
+inside** the container. A container's title/summary (`expand` `attrs.title`,
+`<summary>`) is a *duplicate* affordance only — never the sole carrier of a label.
+
+Verified the hard way (#143): a probe that put `Done:` in `expand.attrs.title` lost the
+label entirely on read, while the comment still validated **compliant** — the validator
+only tests `Status:`/`Next:`, so it cannot catch this class. Write the label as its own
+`**Done:**` paragraph as the first block inside the container.
+
+### Forbidden nodes
+
+| Node | Why never |
+|---|---|
+| `status` (colored lozenge) | State lives in `attrs`. Readers would see `Status:` with an empty value — it destroys the single most important field. |
+| `inlineCard` (smart link) | URL moves to `attrs`. Readers lose the link and the bare-URL rule stops seeing it. |
+| `date` | Same shape — and dates are authoritative from the API timestamp, never the body. |
+| emoji | Project convention. |
+
+These are the best-looking options on offer. That is exactly why they are listed.
+
+See `examples/compliant-nested.txt` for the extracted text of a comment using all three
+treatments — note that the nesting is **invisible** in the extraction, which is the
+whole point.
+
 ## Audience lenses
 
 `/bitacora:status` and `/bitacora:digest` both render `[CTX]` through five audience lenses;
