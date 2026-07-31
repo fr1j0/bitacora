@@ -39,6 +39,13 @@ worse than a failed one — it looks like an empty corpus.
   (`mcp__jira__*`). Its `jira_get_issue` runs a wiki-markup → markdown pass over ADF
   plain text and eats literal `[`, `]`, `+`, `_` (issue #138). Its *write* verbs are
   fine — the corruption is read-only.
+- **Extract block-aware.** A `[CTX]` may wrap sections in containers (`panel`, `expand`,
+  `blockquote`, list items, table cells — see `jira-comment-format` › *Visual
+  structure*). Recurse into them: every block-level node emits its own line, `rule`
+  emits a blank line. A naive walk over top-level nodes only **concatenates** the
+  contents of any container — two `Done:` bullets inside an `expand` come back as one
+  run-on line — and `validate-ctx.sh` will not catch it, because the body still has its
+  `Status:`/`Next:` skeleton and still classifies compliant. Silent content loss.
 - **Guard, always:** run every comment body through `validate-ctx.sh` before reading
   state from it. Exit **4 / `lossy-read`** means the read path mangled a comment that
   is compliant in storage. Surface that to the user with the remedy above and stop —

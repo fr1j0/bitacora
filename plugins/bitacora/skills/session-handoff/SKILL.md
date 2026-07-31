@@ -109,6 +109,14 @@ PR), no speculation. For a ticket that was only *mentioned* while you worked on 
 ticket's branch, its `[CTX]` should capture only the outcomes or decisions directly about
 that ticket (e.g. a blocker found, a dependency noted) — not a re-summary of the session.
 
+**Visual structure (optional).** Apply the container treatments from
+`bitacora:jira-comment-format` › *Visual structure* when the body earns them: a `panel` /
+`> [!WARNING]` around `Blockers:` and `Risk:`, an `expand` / `<details>` around a `Done:`
+list past ~6 bullets, a `rule` / `---` after the `Status:` block. Skip them on a short
+comment — a three-line `[CTX]` gains nothing from a collapsible section. Whatever you
+use, the section label goes **inside** the container as a `**Label:**` paragraph; a
+container title is never the only place a label appears.
+
 **Work-type enrichment (auto-populate the optional sections).** While drafting, detect what
 the session actually did and populate the matching optional sections from the
 `bitacora:jira-comment-format` skill — **from real evidence only, never invented.** Cues:

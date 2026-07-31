@@ -1,0 +1,22 @@
+[CTX] Status update
+
+**Status:** In Progress (confidence: high)
+
+**Done:**
+
+- OAuth provider client implemented and tested
+- Token refresh wired into the session middleware
+
+**Decisions:**
+
+- PKCE flow over implicit — more secure for SPAs
+
+**Blockers:**
+
+- Staging secret rotation is owned by infra; requested, not yet scheduled
+
+**Next:**
+
+- Re-run e2e once the staging secret lands
+
+**Impact:** api, ui
