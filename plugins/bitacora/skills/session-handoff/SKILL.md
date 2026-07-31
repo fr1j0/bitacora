@@ -269,7 +269,8 @@ Never write to the tracker (Jira or cli family) before this gate.
 
    ```bash
    printf '%s\n' "$body" | "${CLAUDE_PLUGIN_ROOT}/scripts/validate-ctx.sh" >/dev/null
-   # exit 0 = compliant; 1 = malformed (reason on stderr); 2 = not-in-format
+   # exit 0 = compliant; 1 = malformed (reason on stderr); 2 = not-in-format;
+   # 3 = unreadable file; 4 = lossy-read (read path ate the marker — see below)
    ```
 
 3. **Write each approved+validated ticket's `[CTX]`** — branch on the tracker family

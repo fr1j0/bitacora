@@ -162,6 +162,11 @@ Resolve `cloudId` exactly as `bitacora:session-status` §3 (`getAccessibleAtlass
    - **malformed** — has a `[CTX]` attempt missing `Status:`/`Next:`.
 4. **Never silently drop.** Carry the no-`[CTX]` and malformed counts into the render
    (`Not yet reporting: …`, and a malformed tally), exactly like the excluded-count discipline.
+5. **Abort the whole digest on a lossy read.** A `lossy-read` classification (validator
+   exit 4) is not a per-child tally — it means the read path is mangling every body, so
+   the aggregate would understate coverage across the entire scope while looking
+   complete. Report the broken read path and the remedy from `tracker-adapter` ›
+   *Jira read path*, then stop. See `jira-comment-format` › *Lossy read paths*.
 
 Child reads are independent; one child's 404 / permission error is isolated — count it as
 unreadable and continue with the rest.

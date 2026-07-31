@@ -20,10 +20,30 @@ Run `resolve-tracker.sh` (in `plugins/bitacora/scripts/`):
 
 Branch once on **family**:
 
-- `jira` → **mcp family**: use the Atlassian MCP exactly as today (unchanged).
+- `jira` → **mcp family**: use the Atlassian MCP (see *Jira read path* below).
 - `github` / `gitlab` → **cli family**: use `bitacora-tracker.sh` (below). Run
   `bitacora-tracker.sh doctor` first; on exit 5 surface the auth/install guidance
   and stop.
+
+## Jira read path (mcp family)
+
+Not every Atlassian MCP returns comment bodies faithfully, and an unfaithful read is
+worse than a failed one — it looks like an empty corpus.
+
+- **Supported:** the Atlassian **Rovo** MCP — `getJiraIssue` with
+  `responseContentFormat: adf`. ADF is what Jira actually stores, so nothing is
+  reinterpreted on the way out. Requires the site to be granted to the connector; if
+  `getAccessibleAtlassianResources` returns `[]`, say so and stop rather than falling
+  back to a lossy read.
+- **Not supported for comment bodies:** the community **mcp-atlassian** server
+  (`mcp__jira__*`). Its `jira_get_issue` runs a wiki-markup → markdown pass over ADF
+  plain text and eats literal `[`, `]`, `+`, `_` (issue #138). Its *write* verbs are
+  fine — the corruption is read-only.
+- **Guard, always:** run every comment body through `validate-ctx.sh` before reading
+  state from it. Exit **4 / `lossy-read`** means the read path mangled a comment that
+  is compliant in storage. Surface that to the user with the remedy above and stop —
+  do not render a digest, and do not rewrite the comment to "repair" it. Full
+  signature and rationale in `jira-comment-format` › *Lossy read paths*.
 
 ## CLI verb reference (`bitacora-tracker.sh`)
 

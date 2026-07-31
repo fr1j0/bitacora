@@ -95,6 +95,12 @@ non-`[CTX]` comments as not-in-format; never silently dropped):
 - Use each comment's own `created` timestamp from the API — **never a hand-typed date**.
 - Surface excluded-comment counts (non-`[CTX]`, malformed) per the format skill; never
   silently drop.
+- **Stop on a lossy read.** If any comment classifies as `lossy-read` (validator exit 4
+  — bracket-less marker over an intact `Status:`/`Next:` skeleton), the read path is
+  corrupting bodies: do **not** print a briefing built on it. Report which read path is
+  in use and the remedy from `tracker-adapter` › *Jira read path*, then stop. A
+  rehydration from mangled state is worse than none — the engineer can't tell it's
+  wrong. See `jira-comment-format` › *Lossy read paths*.
 
 ## 4. Synthesize the briefing
 

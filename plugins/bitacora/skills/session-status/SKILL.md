@@ -109,6 +109,10 @@ the **strict** READ rules in `bitacora:jira-comment-format`:
   comments) — needed by the staleness `Freshness:` line in §5.
 - Surface excluded counts separately (non-`[CTX]`, malformed); never silently drop. With
   `--include-all`, print the excluded comments too.
+- **Stop on a lossy read.** A `lossy-read` classification (validator exit 4) means the
+  read path mangled a comment that is compliant in storage. Do not render a lens from
+  it — report the broken read path and the remedy from `tracker-adapter` › *Jira read
+  path*, then stop. See `jira-comment-format` › *Lossy read paths*.
 
 ### 4a. Epics render as a single node
 
