@@ -188,6 +188,35 @@ it silently (a UI ticket under `--for-ops` simply has no `Deploy/Ops:` to show).
 - **Never silently drop.** Surface counts, e.g.:
   `Note: 4 comments excluded (3 not in [CTX] format, 1 malformed). Run with --include-all to see them.`
 
+## Lossy read paths
+
+A third failure class sits **outside** the comment: the read path corrupts the body
+before any skill sees it. The comment is compliant in storage; what arrives is not.
+
+- **Signature:** the first non-preamble line starts with a bracket-less `CTX` *and*
+  the body still has its `Status:` / `Next:` skeleton. Brackets don't go missing on
+  their own — paired with an intact skeleton this is a `[CTX]` that lost them in
+  transit. `validate-ctx.sh` classifies it **`lossy-read`** (exit 4).
+- **Never fold this into *not-`[CTX]`*.** That is the whole danger: a corrupted read
+  looks exactly like a ticket nobody has ever run `/handoff` on, so the command
+  succeeds and reports an empty corpus. Stop and tell the user their read path is
+  broken; do not render a digest from a corpus you know is being mangled.
+- **Known cause** (see issue #138): the community **mcp-atlassian** server
+  (`mcp__jira__*`) applies a Jira-wiki-markup → markdown pass to the plain-text nodes
+  of an ADF comment. Jira Cloud never stores wiki markup, so literal characters are
+  consumed as operators: `[CTX]` → `CTX` (`[...]` = link), `a + b` → `a  b`
+  (`+x+` = inserted), `snake_case` → `snake\*case` (`_x_` = italic). Damage lands only
+  on **unmarked** text — the same identifier survives intact inside a `code` mark, and
+  `[label](url)` from a `link` mark keeps its brackets.
+- **The marker is the detector, not the whole damage.** Prose loses `+` and `_` in the
+  same pass. So do not "fix" this by accepting a bare `CTX` — that hides the rest.
+- **Remedy to surface:** read Jira comments as ADF (`getJiraIssue` with
+  `responseContentFormat: adf`), not through a markdown-converting read. See
+  `tracker-adapter` › *Jira read path*.
+- **Writes are unaffected.** `[CTX]`, `+`, `_`, code/link marks and list structure all
+  reach storage intact; only the read is lossy. Never rewrite a comment to "repair" a
+  marker that is already correct in storage.
+
 The script `../../scripts/validate-ctx.sh` (i.e. `plugins/bitacora/scripts/validate-ctx.sh`
 from the repo root) encodes these rules and can classify any single comment
 (`compliant` / `malformed` / `not-in-format`). It also catches the *Write rules* hygiene

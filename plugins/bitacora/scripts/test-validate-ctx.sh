@@ -89,4 +89,45 @@ else
   fail=1
 fi
 
+### lossy-read: a [CTX] whose marker lost its brackets in transit (see issue #138).
+# mcp-atlassian's jira_get_issue runs a Jira-wiki-markup pass over ADF plain text,
+# so "[CTX] …" arrives as "CTX …". Without this class the body reads as a free-form
+# human comment and the corpus silently comes back empty.
+
+expect_stdin() {
+  local label="$1" expected_word="$2" expected_code="$3" body="$4" code
+  printf '%b' "$body" | "$VALIDATOR" >"$mkstdin" 2>/dev/null; code=$?
+  if [[ "$(cat "$mkstdin")" == "$expected_word" && "$code" == "$expected_code" ]]; then
+    echo "PASS: $label → $expected_word ($expected_code)"
+  else
+    echo "FAIL: $label → got '$(cat "$mkstdin")' ($code), expected '$expected_word' ($expected_code)"
+    fail=1
+  fi
+}
+
+# Core signature: bracket-less marker PLUS an intact [CTX] skeleton.
+expect_stdin "bracket-stripped marker + skeleton" lossy-read 4 \
+  'CTX Session handoff\nStatus: In progress\nNext: open the PR\n'
+
+# Conservatism: a human comment that merely starts with "CTX" and has no skeleton
+# is still an ordinary non-[CTX] comment — do not cry lossy-read on it.
+expect_stdin "bare CTX mention, no skeleton" not-in-format 2 \
+  'CTX is a nice format for status notes.\nJust thinking out loud here.\n'
+
+# Word boundary: "CTX" must be the whole marker token, not a prefix of another word.
+expect_stdin "CTXNOTAMARKER prefix + skeleton" not-in-format 2 \
+  'CTXNOTAMARKER handoff\nStatus: In progress\nNext: open the PR\n'
+
+# Preamble handling matches the [CTX] path: skip notes, then test the first real line.
+expect_stdin "lossy marker behind a preamble" lossy-read 4 \
+  '_(Replaces malformed comment 58307.)_\n\nCTX Session handoff\nStatus: In progress\nNext: open the PR\n'
+
+# CRLF bodies must classify identically (same guarantee as the [CTX] path).
+expect_stdin "CRLF lossy marker" lossy-read 4 \
+  'CTX Session handoff\r\nStatus: In progress\r\nNext: open the PR\r\n'
+
+# Regression: a well-formed [CTX] is untouched by the new class.
+expect_stdin "intact marker still compliant" compliant 0 \
+  '[CTX] Session handoff\nStatus: In progress\nNext: open the PR\n'
+
 exit $fail
