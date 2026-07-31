@@ -51,6 +51,15 @@ done <<< "$input"
 has_status=false
 has_next=false
 while IFS= read -r line; do
+  # Labels may carry emphasis for scannability (**Status:**). Strip the opening
+  # marker before the test so the bolded and unbolded forms classify identically —
+  # one path for the legacy corpus and the new form, no format version bump.
+  case "$line" in
+    '**'*) line="${line#\*\*}" ;;
+    '__'*) line="${line#__}" ;;
+    '*'*)  line="${line#\*}" ;;
+    '_'*)  line="${line#_}" ;;
+  esac
   case "$line" in
     "Status:"*) has_status=true ;;
     "Next:"*)   has_next=true ;;

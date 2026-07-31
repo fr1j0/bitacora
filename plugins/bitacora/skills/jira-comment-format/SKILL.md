@@ -14,30 +14,41 @@ Required = the header line + a `Status:` line + a `Next:` line.
 non-empty. Order below is recommended; compliance is order-independent.
 
 ```
-[CTX] Status update                    ← REQUIRED: header line
+[CTX] Status update                    ← REQUIRED: header line — marker stays PLAIN
 
-Status: <state>                        ← REQUIRED
+**Status:** <state>                    ← REQUIRED
 
-Done:                                  ← optional — omit if empty
+**Done:**                              ← optional — omit if empty
 - <bullet>
 
-Decisions:                             ← optional — bullet + rationale
+**Decisions:**                         ← optional — bullet + rationale
 - <bullet>
 
-Next:                                  ← REQUIRED
+**Next:**                              ← REQUIRED
 - <bullet>
 
-Blockers:                              ← optional
+**Blockers:**                          ← optional
 - <bullet>
 
-Open questions:                        ← optional — team/PM-facing only
+**Open questions:**                    ← optional — team/PM-facing only
 - <bullet>
 ```
 
 A **blank line separates every block** (the `Status:` line, each section label, and
 each bullet list). This is not cosmetic — see *Write mechanics* below.
 
-See `examples/compliant.txt` for a full compliant example.
+**Bold every section label; leave the `[CTX]` marker plain.** The labels are what a
+human skims for, and at equal weight they compete with the prose beside them. The
+marker needs no emphasis — it is already a distinctive token, and keeping it unmarked
+keeps the header prefix test (which every read path depends on) trivial.
+
+Emphasis is **not** a compliance requirement. The classifier strips a leading `**`,
+`__`, `*` or `_` before testing a label, so the bolded and unbolded forms classify
+identically — the pre-`v0.8.2` corpus stays valid forever and a migration can be
+partial. Write new comments bolded; never rewrite an old one just to add emphasis.
+
+See `examples/compliant-bold-labels.txt` for the current form and
+`examples/compliant.txt` for the equally-valid unbolded form.
 
 ## Optional enrichment sections
 
@@ -180,6 +191,12 @@ it silently (a UI ticket under `--for-ops` simply has no `Deploy/Ops:` to show).
   `examples/compliant-with-preamble.txt`.
 - **Compliant** = `[CTX]` header (after any preamble) + a `Status:` line + a `Next:`
   line. Optional sections never affect compliance.
+- **Emphasis on a label is stripped before the test.** A leading `**`, `__`, `*` or `_`
+  comes off, so `**Status:**` and `Status:` are the same label. Consequence for readers:
+  never match a raw `"Status:"` prefix against a body you did not normalize, and when
+  echoing a section back to the user, strip the markers so a lens doesn't print
+  `**Status:**` as literal text. The marker itself is never emphasized — see the
+  canonical block above.
 - **Two failure classes, surfaced separately:**
   - *non-`[CTX]`* (free-form human comment) → skip, count as "not in format".
   - *malformed `[CTX]`* (starts with `[CTX]` but missing `Status`/`Next`) → skip,
