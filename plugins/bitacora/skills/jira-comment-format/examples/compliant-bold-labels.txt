@@ -1,0 +1,21 @@
+[CTX] Status update
+
+**Status:** In Progress (confidence: high)
+
+**Done:**
+
+- OAuth provider client implemented and tested
+
+**Decisions:**
+
+- PKCE flow over implicit — more secure for SPAs
+
+**Next:**
+
+- Token refresh implementation
+
+**Blockers:**
+
+- None
+
+**Impact:** api, ui

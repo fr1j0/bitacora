@@ -30,6 +30,7 @@ check "$FIXTURES/archive.txt"                         not-in-format 2
 check "$FIXTURES/compliant-enriched.txt"              compliant     0
 check "$FIXTURES/compliant-core-only.txt"             compliant     0
 check "$FIXTURES/malformed-artifacts-bare-url.txt"    malformed     1
+check "$FIXTURES/compliant-bold-labels.txt"           compliant     0
 
 # startswith, not substring: a comment mentioning [CTX] mid-line is NOT compliant
 mkstdin="$(mktemp)"
@@ -129,5 +130,35 @@ expect_stdin "CRLF lossy marker" lossy-read 4 \
 # Regression: a well-formed [CTX] is untouched by the new class.
 expect_stdin "intact marker still compliant" compliant 0 \
   '[CTX] Session handoff\nStatus: In progress\nNext: open the PR\n'
+
+### Bold section labels (see issue #139). Labels may carry emphasis for human
+# scannability; the classifier strips it before the label test so the pre-existing
+# unbolded corpus and the new bolded form both validate through one path.
+
+expect_stdin "bold labels" compliant 0 \
+  '[CTX] Session handoff\n**Status:** In progress\n**Next:** open the PR\n'
+
+expect_stdin "underscore-bold labels" compliant 0 \
+  '[CTX] Session handoff\n__Status:__ In progress\n__Next:__ open the PR\n'
+
+expect_stdin "italic labels" compliant 0 \
+  '[CTX] Session handoff\n*Status:* In progress\n*Next:* open the PR\n'
+
+# Mixed corpus: a bolded body and an unbolded one must classify identically, so a
+# migration can be partial without splitting the corpus.
+expect_stdin "mixed bold and plain labels" compliant 0 \
+  '[CTX] Session handoff\n**Status:** In progress\nNext: open the PR\n'
+
+# The strip must not manufacture a skeleton: emphasis on Status alone is still malformed.
+expect_stdin "bold Status, no Next" malformed 1 \
+  '[CTX] Session handoff\n**Status:** In progress\n**Done:** shipped it\n'
+
+# Interaction with lossy-read: bracket-stripped marker + bolded skeleton is still lossy.
+expect_stdin "lossy marker + bold labels" lossy-read 4 \
+  'CTX Session handoff\n**Status:** In progress\n**Next:** open the PR\n'
+
+# Emphasis is stripped only as a label prefix — it must not swallow the section name.
+expect_stdin "bold non-label line" malformed 1 \
+  '[CTX] Session handoff\n**Statusish:** not a section\n**Next:** open the PR\n'
 
 exit $fail

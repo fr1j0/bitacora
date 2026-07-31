@@ -21,24 +21,29 @@ else is optional and appears only when non-empty.
 ```
 [CTX] Status update
 
-Status: In Progress
+**Status:** In Progress
 
-Done:
+**Done:**
 
 - OAuth provider client implemented and tested
 
-Decisions:
+**Decisions:**
 
 - PKCE flow over implicit — more secure for SPAs
 
-Next:
+**Next:**
 
 - Token refresh implementation
 
-Blockers:
+**Blockers:**
 
 - None
 ```
+
+Section labels are bolded so they stand out from the prose a reader skims past; the
+`[CTX]` marker stays plain. Emphasis is a writing convention, not a compliance rule —
+`**Status:**` and `Status:` are treated as the same label, so comments written before
+this convention remain valid and are never rewritten just to add it.
 
 - **Outcome-oriented**, not process. *What changed and why*, not *how I figured it out*.
 - No code diffs (link the PR). No mid-task speculation (that's local scratch).
