@@ -2,6 +2,44 @@
 
 All notable changes to Bitácora are recorded here. The plugin follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while in beta (`0.x.y`), expect the API to keep settling.
 
+## [v0.8.3] — 2026-07-31 · Visual structure for `[CTX]` comments
+
+### Added
+
+- **Optional container treatments so `[CTX]` sections stop reading at the same visual
+  weight.** A blocker looked like a decision looked like a `Done` bullet, and a long
+  handoff pushed `Next:` — the line a reader always wants — below a twelve-bullet `Done:`
+  list. Three treatments, all **optional and render-only**: a `panel` (`panelType:
+  warning`) / `> [!WARNING]` alert around `Blockers:` and `Risk:`; an `expand` /
+  `<details>` around a `Done:` list past ~6 bullets; a `rule` / `---` after the `Status:`
+  block. The logical format is untouched — a plain comment is exactly as compliant as a
+  decorated one, and short comments should stay plain.
+
+  **The governing rule: `attrs` must never carry meaning.** Every label and value lives
+  in a text node *inside* the container; a container title or `<summary>` is a duplicate
+  affordance, never the sole carrier of a label. This came out of a live probe — a
+  comment that put `Done:` in `expand.attrs.title` lost the label entirely on read
+  **while still validating `compliant`**, because `validate-ctx.sh` only tests
+  `Status:`/`Next:` and structurally cannot see that class of loss. The same reasoning
+  puts `status` lozenges, `inlineCard` smart links and `date` nodes on an explicit
+  forbidden list: they are the best-looking options available, which is why they are
+  named rather than left to judgment.
+
+  Containers also make **block-aware extraction a contract** rather than an assumption.
+  A naive walk over top-level nodes concatenates a container's contents — two `Done:`
+  bullets inside an `expand` return as one run-on line — and nothing downstream catches
+  it, since the body still has its skeleton. `tracker-adapter` › *Jira read path* now
+  states the requirement and names the failure. New golden fixture
+  `examples/compliant-nested.txt` locks the extracted shape.
+
+  GitLab alerts are supported from **GitLab 17.10**; below that, and on any renderer
+  lacking a treatment, emit the plain labelled section rather than a half-rendered
+  container. ([#143](https://github.com/fr1j0/bitacora/issues/143),
+  [#144](https://github.com/fr1j0/bitacora/pull/144))
+
+The `[CTX]` v1 contract is unchanged — `Header + Status: + Next:` remain the only
+required elements, and every treatment is additive.
+
 ## [v0.8.2] — 2026-07-31 · Lossy-read guard + bold `[CTX]` labels
 
 ### Fixed
